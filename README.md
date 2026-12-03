@@ -1,6 +1,6 @@
 # Sotto: privacy layer contracts and circuits
 
-**Sotto is the private layer of Elysium.** Your balance sits in one shielded pool with every other token, and what you do inside it is proven, not shown. It covers private balances, transfers and swaps, plus private perps on Hyperliquid. *Trade sotto voce.*
+**Sotto is the quantum-resistant privacy layer of Elysium.** Your balance sits in one shielded pool with every other token, and what you do inside it is proven, not shown. It covers private balances, transfers and swaps, plus private perps on Hyperliquid. *Trade sotto voce.*
 
 This repository publishes the on-chain side of Sotto's privacy layer: the shielded vault, its Merkle tree, the zero-knowledge circuit and its verifiers, the adapters that let shielded funds act on-chain, and the bridge to Hyperliquid.
 
@@ -8,6 +8,7 @@ Site: https://sottoprivacy.xyz · X: https://x.com/Sotto_Privacy · Contact: sup
 
 ## Architecture
 
+- **Quantum resistance.** Spend keys are hash-based (`pubkey = Poseidon(privKey)`, no curve signature), and commitments, nullifiers and the tree are Poseidon2. The encrypted note published with each commitment is opaque bytes to the vault; since 2026-12-03 clients write 1,224-byte post-quantum outputs (hybrid X25519 + ML-KEM-768 to others, a 256-bit seed key for your own), with no contract change. The UltraHonk proofs on BN254 are not quantum-resistant yet. Evidence and an on-chain verifier: https://github.com/SottoPrivacy-xyz/sotto-tests/blob/main/results/quantum-notes.md
 - **One shielded pool for every token.** `SottoVault` holds all deposited tokens. Value inside it exists only as *notes*: `commitment = Poseidon2(amount, pubkey, Poseidon2(blinding, asset))`. The token is part of the hidden note, so every user hides among every other user, whatever they hold.
 - **Notes and nullifiers.** Spending a note publishes its *nullifier*, a hash only the note's owner can compute. The vault stores spent nullifiers, so a note cannot be spent twice, and nobody can tell which note a nullifier belongs to.
 - **Poseidon2 Merkle tree, depth 32, with root history.** Every new commitment is a leaf of one append-only tree (2^32 leaves). A proof may be built against any of the last 4,096 roots, so proofs prepared in advance stay valid while others transact.

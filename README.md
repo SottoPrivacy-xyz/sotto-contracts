@@ -16,7 +16,7 @@ Site: https://sottoprivacy.xyz · X: https://x.com/Sotto_Privacy · Contact: sup
 - **Relayer submission.** Users do not send their own spend transactions. A relayer submits them and is paid from a separate *gas note*, so the user's wallet never appears and the token being moved stays hidden.
 - **Adapters.** A proof can hand value to an adapter contract inside the same transaction: swaps and pre-proved "trade tickets" shield their output straight back into the vault under a fresh note key; session funding turns WHYPE into native HYPE for a fresh session address. The adapter's instructions are bound by the proof, so a relayer cannot change them.
 - **Bridge to Hyperliquid via one-time forwarders.** `ElysiumBridge` funds a fresh account on the other side through Relay. Each transfer gets its own CREATE2 address whose salt is the hash of the transfer's parameters; what the parameters do not allow, nobody can do.
-- **Compliance.** Deposits are screened against a denylist and an on-chain copy of the OFAC sanctions list. Withdrawals are never blocked by screening.
+- **Compliance.** Deposits are screened against a denylist and an on-chain copy of the OFAC sanctions list. Withdrawals are never blocked by screening. The screening contracts are admin tools and are not part of this repository (see [Live contracts](#live-contracts-elysium-chain-id-99901)).
 
 ```mermaid
 flowchart LR
@@ -43,6 +43,7 @@ contracts/
   bridge/       one-time forwarder bridge to Hyperliquid through Relay
   interfaces/   interfaces the contracts use
   periphery/    quoters and the token probe (read-only helpers)
+test/           Foundry tests (see "Running the tests"), fixtures with real proofs
 circuits/
   vault/        the JoinSplit circuit (Noir)
   aggregate/    the batch circuit: one proof for several vault proofs
@@ -74,11 +75,10 @@ docs/
 | `bridge/RelayWithdrawal.sol` | Strict parser for Relay's stuck-deposit withdrawal message (ERC-1271 approvals). |
 | `bridge/BridgeConstants.sol`, `ProductNames.sol` | Domain-separation strings (EIP-712 names, CREATE2 salt tags). |
 | `MerkleTreeWithHistory.sol` | Tornado Nova–derived Merkle tree with root history (circomlib Poseidon); the base the vault tree follows. |
-| `SottoRegistry.sol` | Username → shielded address (note key and encryption key). |
-| `ComplianceGuard.sol` | Deposit screening: denylist, sanctions oracle, optional allowlist. Never blocks withdrawals. |
-| `SanctionsList.sol` | On-chain copy of OFAC-sanctioned crypto addresses (Chainalysis-compatible interface). |
-| `HubAdmin.sol` | Admin access for the compliance contracts, read from the protocol hub. |
-| `interfaces/*` | `ISottoHub` (read-only configuration getters), `ISottoAdapter`, `ISottoVault`, `IVerifierVault`, external interfaces. |
+| `SottoRegistry.sol` | Username → shielded address (note key and encryption key). No admin. |
+| `SottoRegistryV2.sol` | Post-quantum extension of the registry: the hash of a name's ML-KEM-768 key, settable only by the name's controller in `SottoRegistry`. No admin. |
+| `AnyTokenVerifier.sol` | Token check the vault consults for tokens that are not listed one by one: any ERC-20 with code, a non-zero supply and 18 decimals. No admin. |
+| `interfaces/*` | `ISottoHub` (read-only configuration getters of the protocol hub; the hub's source is not in this repository), `ISottoAdapter`, `ISottoVault`, `IVerifierVault`, external interfaces. |
 | `periphery/SottoV3Quoter.sol` | Exact-input quotes for Uniswap v3–style pools (eth_call only). |
 | `periphery/MontraRouteQuoter.sol` | Two-hop route quotes for Montra launches (run with eth_call, never deployed). |
 | `periphery/TokenProbe.sol` | Simulated buy / transfer / sell to detect taxed or honeypot tokens (run with eth_call, never deployed). |
@@ -94,13 +94,57 @@ docs/
 | TicketSwapAdapter | [`0x3dF230EF0F7A5E15EBd84d20743912bac79bf834`](https://elysium.kinetiq.xyz/address/0x3dF230EF0F7A5E15EBd84d20743912bac79bf834) |
 | SessionFundingAdapter | [`0xfC5D0c866F90ca185c7ef14a60e1aD409D8fb227`](https://elysium.kinetiq.xyz/address/0xfC5D0c866F90ca185c7ef14a60e1aD409D8fb227) |
 | ElysiumBridge | [`0x561D7c06069cc069cfd10D9C15D014CbCE0396A5`](https://elysium.kinetiq.xyz/address/0x561D7c06069cc069cfd10D9C15D014CbCE0396A5) |
+| AnyTokenVerifier | [`0xC388279c7698b92E1cdEc25d9D9a6A23D210F17F`](https://elysium.kinetiq.xyz/address/0xC388279c7698b92E1cdEc25d9D9a6A23D210F17F) |
+| SottoRegistry | [`0xeB75b348fb9576AEF25f9e05A955494Dd8142063`](https://elysium.kinetiq.xyz/address/0xeB75b348fb9576AEF25f9e05A955494Dd8142063) |
+| SottoRegistryV2 | [`0x70665Fb06E2c38aF8F137C0e5E18516a26B67C7C`](https://elysium.kinetiq.xyz/address/0x70665Fb06E2c38aF8F137C0e5E18516a26B67C7C) |
+| SottoV3Quoter | [`0xf17149318E6e1A99A7b4e6aaea1836f4155c03b4`](https://elysium.kinetiq.xyz/address/0xf17149318E6e1A99A7b4e6aaea1836f4155c03b4) |
 
 The vault was deployed with a tree depth of 32 and a root history of 4,096 roots. Both verifiers are immutable in the vault; no function can set any other verifier.
 
-## Building
+Every contract above, and every library they link (Poseidon2, VaultExitsLib and the verifiers' RelationsLib and ZKTranscriptLib), is verified on the Elysium explorer from this repository's source. The list with addresses is in [`deployments/99901.json`](deployments/99901.json).
+
+The deposit screening contracts, ComplianceGuard ([`0x0b367183e29073e1b2188E05E3E442E04Ca4e19b`](https://elysium.kinetiq.xyz/address/0x0b367183e29073e1b2188E05E3E442E04Ca4e19b)) and SanctionsList ([`0x839F2aDCba857c0f933fA2bd618Deb3676fFcFEf`](https://elysium.kinetiq.xyz/address/0x839F2aDCba857c0f933fA2bd618Deb3676fFcFEf)), are admin screening tools and are not included in this repository; their verified source is on the explorer (https://elysium.kinetiq.xyz). They can only refuse new deposits, never withdrawals. The protocol hub (configuration and fees, read by the vault through `ISottoHub`) is not included either.
+
+## Building and checking the deployment
 
 The contracts target Solidity 0.8.28 (EVM `cancun`, optimizer 200 runs; the two verifiers 10,000 runs) and import OpenZeppelin Contracts 5.4.0, `poseidon-solidity` 0.0.5 and `poseidon2-evm` 2.0.0. The circuits compile with Noir 1.0.0 (`nargo compile` in `circuits/vault`) and are proved with Barretenberg / bb.js 6.0.0.
 
+Requirements: [Foundry](https://getfoundry.sh) and Node.js 20 or later.
+
+```sh
+npm ci                          # the Solidity dependencies, at the versions above (and forge-std for the tests)
+forge build                     # settings in foundry.toml are the ones the deployment was built with
+npm run check-deployed          # compares the build with the code on Elysium
+```
+
+`check-deployed` reads every contract in `deployments/99901.json`, fetches its code from Elysium (`eth_getCode`) and compares it with the build, byte by byte. It masks three things the source does not decide: constructor arguments written into the code (immutables), linked library addresses (each of those is checked the same way against its own library), and the CBOR metadata hash at the end of the code. The metadata hash covers comments and file paths: the deployment was built from the development repository, so it differs, and the explorer shows these contracts as partially verified for the same reason. Every opcode must match. The same check runs in CI on every push.
+
+`node scripts/verify-explorer.mjs` publishes the sources on the explorer; it was used for the verification above.
+
+## Running the tests
+
+```sh
+npm ci                          # also installs forge-std 1.9.7 (pinned in package-lock.json)
+forge test                      # or: npm test
+```
+
+The tests run offline against the contracts in `contracts/`, compiled with the deployment settings:
+
+- `SottoVault.t.sol`, `TicketSwapAdapter.t.sol`: the vault with both real UltraHonk verifiers and real proofs from `test/fixtures/` (deposits, hidden-asset transfers, withdrawals, swaps, trade tickets, session funding, tampered proofs and inputs, gas).
+- `VaultVerifierDiff.t.sol`: the optimized and the stock verifier accept and reject exactly the same proofs.
+- `Poseidon2Diff.t.sol`, `VaultMerkleTree.t.sol`: the on-chain Poseidon2 against 30,000 vectors from the circuit's Noir code and against the plain-Solidity poseidon2-evm; the tree's batched insert against pair-by-pair inserts.
+- `TwoLegSwap.t.sol`, `TokenProbe.t.sol`, `PqNoteGas.t.sol`: two-leg swap routes, the token probe, the gas of post-quantum note sizes.
+- `bridge/`: the Elysium bridge (one-time forwarders, refunds into notes, returns, the perps funding round trip) and the salt / EIP-712 vectors the wallet uses.
+- `regression/`: regression tests from the first security review.
+
+The vault, its adapters and the bridge read their configuration from the protocol hub, which is not in this repository. The tests use `test/mocks/TestHub.sol`, a test-only stand-in that answers those read-only getters (`ISottoHub`); the shared setup is in `test/utils/SottoTestBase.sol`.
+
+The fork tests in `test/fork/` (quoters and two-hop routes against live Elysium pools) are skipped unless `FORK_RPC` is set:
+
+```sh
+FORK_RPC=https://rpc.elysium.kinetiq.xyz forge test --match-path "test/fork/*" -vv
+```
+
 ## License
 
-Each source file declares its license in its SPDX header: the Sotto contracts are MIT; the generated UltraHonk verifiers are Apache-2.0 (Aztec); the vendored Noir Poseidon library in `circuits/lib/poseidon` is Apache-2.0 (see its `LICENSE`).
+The repository is MIT-licensed (see [`LICENSE`](LICENSE)), except where a file's SPDX header says otherwise: the Sotto contracts are MIT; the generated UltraHonk verifiers are Apache-2.0 (Aztec); the vendored Noir Poseidon library in `circuits/lib/poseidon` is Apache-2.0 (see its `LICENSE`).

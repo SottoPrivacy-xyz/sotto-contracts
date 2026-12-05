@@ -1,0 +1,50 @@
+{
+  "chainId": 99901,
+  "deployBlock": 14202868,
+  "contracts": {
+    "vault": {
+      "contract": "SottoVault",
+      "address": "0x1529da6884eF79aA8C585D91170c289931371aFc"
+    },
+    "verifierOptimized": {
+      "contract": "VaultHonkVerifierOpt",
+      "address": "0xb76e951bce8a238CC8aCc4AAda834c42cd9caC10"
+    },
+    "verifierStock": {
+      "contract": "VaultHonkVerifier",
+      "address": "0x4c8f3A59F3a39Eb0e7a56374275d8F24DCDBDf25"
+    },
+    "vaultSwapAdapter": {
+      "contract": "VaultSwapAdapter",
+      "address": "0x1F7BA985Ea8Cc75c99Ea44b39c96e40216B705f3"
+    },
+    "ticketSwapAdapter": {
+      "contract": "TicketSwapAdapter",
+      "address": "0x3dF230EF0F7A5E15EBd84d20743912bac79bf834"
+    },
+    "sessionFundingAdapter": {
+      "contract": "SessionFundingAdapter",
+      "address": "0xfC5D0c866F90ca185c7ef14a60e1aD409D8fb227"
+    },
+    "elysiumBridge": {
+      "contract": "ElysiumBridge",
+      "address": "0x561D7c06069cc069cfd10D9C15D014CbCE0396A5"
+    },
+    "tokenVerifier": {
+      "contract": "AnyTokenVerifier",
+      "address": "0xC388279c7698b92E1cdEc25d9D9a6A23D210F17F"
+    },
+    "v3Quoter": {
+      "contract": "SottoV3Quoter",
+      "address": "0xf17149318E6e1A99A7b4e6aaea1836f4155c03b4"
+    },
+    "registryV1": {
+      "contract": "SottoRegistry",
+      "address": "0xeB75b348fb9576AEF25f9e05A955494Dd8142063"
+    },
+    "registryV2": {
+      "contract": "SottoRegistryV2",
+      "address": "0x70665Fb06E2c38aF8F137C0e5E18516a26B67C7C"
+    }
+  }
+}

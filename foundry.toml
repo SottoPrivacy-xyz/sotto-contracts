@@ -1,0 +1,29 @@
+# Build settings of the contracts deployed on Elysium (chain id 99901). Do not change them: `npm run check-deployed`
+# compiles with these settings and compares the result with the bytecode on chain.
+[profile.default]
+src = "contracts"
+out = "out"
+libs = ["node_modules"]
+solc_version = "0.8.28"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 200
+via_ir = false
+remappings = [
+  "@openzeppelin/contracts/=node_modules/@openzeppelin/contracts/",
+  "poseidon-solidity/=node_modules/poseidon-solidity/",
+  "poseidon2-evm/=node_modules/poseidon2-evm/",
+  "forge-std/=node_modules/forge-std/src/",
+]
+# tests only (no effect on the build): the fixtures, and the compiled verifiers the vault tests deploy
+fs_permissions = [{ access = "read", path = "./test/fixtures" }, { access = "read", path = "./out" }]
+
+# The two UltraHonk verifiers are compiled with more optimizer runs (cheaper verification, still under EIP-170)
+additional_compiler_profiles = [{ name = "verifier", optimizer_runs = 10000 }]
+compilation_restrictions = [
+  { paths = "contracts/verifiers/VaultHonkVerifier.sol", optimizer_runs = 10000 },
+  { paths = "contracts/verifiers/VaultHonkVerifierOpt.sol", optimizer_runs = 10000 },
+]
+
+[lint]
+lint_on_build = false

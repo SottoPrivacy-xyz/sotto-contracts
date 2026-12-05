@@ -1,0 +1,30 @@
+name: build, check the deployment, test
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1" # weekly: the code on chain is checked again even without new commits
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.9.0
+      - run: npm ci
+      - name: Build the contracts (EIP-170 size check)
+        run: forge build --sizes contracts
+      - name: Compare the build with the code deployed on Elysium
+        run: npm run check-deployed
+      - name: Run the tests (fork tests are skipped without FORK_RPC)
+        run: forge test
